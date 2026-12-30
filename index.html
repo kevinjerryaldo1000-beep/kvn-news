@@ -26,7 +26,7 @@ footer{text-align:center;padding:26px;opacity:.55;font-size:13px;border-top:1px 
 <div class="wrap">
 <div class="ad" id="iklan-atas"></div>
 <div id="stat">Memuat berita terbaru...</div>
-<div class="grid" id="grid"></div>
+<div id="baca" style="display:none"></div><div class="grid" id="grid"></div>
 <div class="ad" id="iklan-bawah"></div>
 </div>
 <footer>KVN News menampilkan ringkasan berita dari sumbernya. Klik "Baca Selengkapnya" untuk membaca di situs asal.</footer>
@@ -52,7 +52,7 @@ const menu=document.getElementById('menu');
 Object.keys(KATEGORI).forEach((k,i)=>{
   const b=document.createElement('button');b.textContent=k;if(i===0)b.className='aktif';
   b.onclick=()=>{menu.querySelectorAll('button').forEach(x=>x.classList.remove('aktif'));
-    b.classList.add('aktif');muat(KATEGORI[k])};
+    b.classList.add('aktif');tutupBaca();muat(KATEGORI[k])};
   menu.appendChild(b);});
 
 function bersih(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.trim()}
@@ -63,15 +63,42 @@ async function muat(rss){
     const j=await r.json();
     if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
     document.getElementById("stat").textContent='';
-    grid.innerHTML=j.items.map(it=>{
+    window._items=j.items;
+    grid.innerHTML=j.items.map((it,idx)=>{
       const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||'';
       const tgl=new Date(it.pubDate).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       return '<article class="kartu">'+(img?'<img src="'+img+'" loading="lazy" onerror="this.remove()">':'')
         +'<div class="isi"><div class="waktu">'+tgl+' WIB</div><h3>'+it.title+'</h3>'
         +'<p>'+bersih(it.description).slice(0,140)+'...</p>'
-        +'<a href="'+it.link+'" target="_blank" rel="noopener">Baca Selengkapnya →</a></div></article>';
+        +'<a href="#" onclick="baca('+idx+');return false">Baca Selengkapnya →</a></div></article>';
     }).join('');
   }catch(e){document.getElementById("stat").textContent='Berita gagal dimuat, coba refresh sebentar lagi.'}
 }
+function baca(idx){
+  const it=window._items[idx];
+  const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||'';
+  const lain=window._items.filter((x,i)=>i!==idx).slice(0,6);
+  document.getElementById('baca').style.display='block';
+  document.getElementById('grid').style.display='none';
+  document.getElementById('baca').innerHTML=
+    '<button onclick="tutupBaca()" style="background:#1e1e28;color:#fff;border:1px solid #33334a;padding:9px 16px;border-radius:999px;cursor:pointer">← Kembali</button>'
+    +'<h2 style="line-height:1.35">'+it.title+'</h2>'
+    +(img?'<img src="'+img+'" style="width:100%;border-radius:16px">':'')
+    +'<p style="line-height:1.8;font-size:17px">'+bersih(it.description)+'</p>'
+    +'<div class="ad" id="iklan-baca"></div>'
+    +'<p style="opacity:.6;font-size:13px">Sumber: CNN Indonesia. <a href="'+it.link+'" target="_blank" rel="noopener" style="color:#ff5a4e">Baca versi lengkap di sumber</a></p>'
+    +'<h3>Berita Lainnya</h3><div class="grid">'
+    +lain.map(x=>{const i2=window._items.indexOf(x);
+      return '<article class="kartu"><div class="isi"><h3>'+x.title+'</h3>'
+      +'<a href="#" onclick="baca('+i2+');return false">Baca →</a></div></article>'}).join('')
+    +'</div>';
+  const el=document.getElementById('iklan-baca');
+  if(IKLAN.bawah&&IKLAN.bawah.trim()){el.innerHTML=IKLAN.bawah;
+    el.querySelectorAll('script').forEach(sc=>{const n=document.createElement('script');
+      [...sc.attributes].forEach(a=>n.setAttribute(a.name,a.value));n.textContent=sc.textContent;sc.replaceWith(n)});}
+  window.scrollTo(0,0);
+}
+function tutupBaca(){document.getElementById('baca').style.display='none';
+  document.getElementById('grid').style.display='grid';}
 muat(KATEGORI['Terkini']);
 </script></body></html>
