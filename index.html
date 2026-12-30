@@ -40,46 +40,77 @@ if(IKLAN.popunder&&IKLAN.popunder.trim()){const d=document.createElement('div');
   d.querySelectorAll('script').forEach(s=>{const n=document.createElement('script');
     [...s.attributes].forEach(a=>n.setAttribute(a.name,a.value));n.textContent=s.textContent;document.body.appendChild(n)});}
 
-const KATEGORI={
- 'Terkini':'https://www.cnnindonesia.com/rss',
- 'Nasional':'https://www.cnnindonesia.com/nasional/rss',
- 'Ekonomi':'https://www.cnnindonesia.com/ekonomi/rss',
- 'Olahraga':'https://www.cnnindonesia.com/olahraga/rss',
- 'Teknologi':'https://www.cnnindonesia.com/teknologi/rss',
- 'Hiburan':'https://www.cnnindonesia.com/hiburan/rss',
- 'Internasional':'https://www.cnnindonesia.com/internasional/rss'};
+const SUMBER={
+ 'Terkini':[
+  'https://www.cnnindonesia.com/rss',
+  'https://www.antaranews.com/rss/terkini.xml',
+  'https://www.republika.co.id/rss',
+  'https://www.cnbcindonesia.com/rss',
+  'https://www.bbc.com/indonesia/index.xml',
+  'https://sindikasi.okezone.com/index.php/rss/0/RSS2.0'],
+ 'Nasional':[
+  'https://www.cnnindonesia.com/nasional/rss',
+  'https://www.antaranews.com/rss/terkini.xml',
+  'https://www.republika.co.id/rss'],
+ 'Ekonomi':[
+  'https://www.cnnindonesia.com/ekonomi/rss',
+  'https://www.antaranews.com/rss/ekonomi.xml',
+  'https://www.cnbcindonesia.com/market/rss'],
+ 'Olahraga':[
+  'https://www.cnnindonesia.com/olahraga/rss',
+  'https://www.antaranews.com/rss/olahraga.xml'],
+ 'Teknologi':[
+  'https://www.cnnindonesia.com/teknologi/rss',
+  'https://www.antaranews.com/rss/tekno.xml',
+  'https://www.cnbcindonesia.com/tech/rss'],
+ 'Hiburan':[
+  'https://www.cnnindonesia.com/hiburan/rss',
+  'https://www.antaranews.com/rss/hiburan.xml',
+  'https://www.cnbcindonesia.com/lifestyle/rss'],
+ 'Internasional':[
+  'https://www.cnnindonesia.com/internasional/rss',
+  'https://www.antaranews.com/rss/dunia.xml',
+  'https://www.bbc.com/indonesia/index.xml']};
 const menu=document.getElementById('menu');
-Object.keys(KATEGORI).forEach((k,i)=>{
+Object.keys(SUMBER).forEach((k,i)=>{
   const b=document.createElement('button');b.textContent=k;if(i===0)b.className='aktif';
   b.onclick=()=>{menu.querySelectorAll('button').forEach(x=>x.classList.remove('aktif'));
-    b.classList.add('aktif');tutupBaca();muat(KATEGORI[k])};
+    b.classList.add('aktif');tutupBaca();muat(SUMBER[k])};
   menu.appendChild(b);});
 
 function bersih(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.trim()}
-async function muat(rss){
+async function ambilRSS(rss){
+  const r=await fetch('/baca?url='+encodeURIComponent(rss));
+  const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+  return [...xml.querySelectorAll('item')].map(it=>{
+    let img=it.querySelector('enclosure')?.getAttribute('url')||'';
+    if(!img){const m=(it.querySelector('description')?.textContent||'').match(/<img[^>]+src="([^"]+)"/);
+      if(m)img=m[1];}
+    const media=it.getElementsByTagName('media:content')[0];
+    if(!img&&media)img=media.getAttribute('url')||'';
+    return {
+      title:it.querySelector('title')?.textContent||'',
+      link:it.querySelector('link')?.textContent||'',
+      pubDate:it.querySelector('pubDate')?.textContent||'',
+      description:it.querySelector('description')?.textContent||'',
+      thumbnail:img};
+  }).filter(x=>x.title&&x.link);
+}
+async function muat(daftar){
   document.getElementById("stat").textContent='Memuat berita terbaru...';grid.innerHTML='';
   try{
-    let j;
-    try{
-      const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
-      j=await r.json();
-      if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
-    }catch(e){
-      const r=await fetch('/baca?url='+encodeURIComponent(rss));
-      const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
-      j={items:[...xml.querySelectorAll('item')].map(it=>({
-        title:it.querySelector('title')?.textContent||'',
-        link:it.querySelector('link')?.textContent||'',
-        pubDate:it.querySelector('pubDate')?.textContent||'',
-        description:it.querySelector('description')?.textContent||'',
-        thumbnail:it.querySelector('enclosure')?.getAttribute('url')||''
-      }))};
-      if(!j.items.length)throw new Error('kosong');
-    }
+    const hasil=await Promise.allSettled(daftar.map(ambilRSS));
+    let items=hasil.flatMap(h=>h.status==='fulfilled'?h.value:[]);
+    const seen=new Set();
+    items=items.filter(x=>{const k=x.title.toLowerCase().slice(0,60);
+      if(seen.has(k))return false;seen.add(k);return true;});
+    items.sort((a,b)=>new Date(b.pubDate)-new Date(a.pubDate));
+    items=items.slice(0,60);
+    if(!items.length)throw new Error('kosong');
     document.getElementById("stat").textContent='';
-    window._items=j.items;
-    grid.innerHTML=j.items.map((it,idx)=>{
-      const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||'';
+    window._items=items;
+    grid.innerHTML=items.map((it,idx)=>{
+      const img=it.thumbnail||'';
       const tgl=new Date(it.pubDate).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       return '<article class="kartu">'+(img?'<img src="'+img+'" loading="lazy" onerror="this.remove()">':'')
         +'<div class="isi"><div class="waktu">'+tgl+' WIB</div><h3>'+it.title+'</h3>'
@@ -129,5 +160,5 @@ async function baca(idx){
 }
 function tutupBaca(){document.getElementById('baca').style.display='none';
   document.getElementById('grid').style.display='grid';}
-muat(KATEGORI['Terkini']);
+muat(SUMBER['Terkini']);
 </script></body></html>
