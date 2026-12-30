@@ -146,8 +146,10 @@ async function baca(idx){
     const r=await fetch('/baca?url='+encodeURIComponent(it.link));
     const html=await r.text();
     const doc=new DOMParser().parseFromString(html,'text/html');
-    let ps=[...doc.querySelectorAll('article p, .detail-text p, .detail p, main p')]
-      .map(p=>p.textContent.trim()).filter(t=>t.length>60);
+    let ps=[...doc.querySelectorAll('.detail-text p, article p, .detail p, main p, .article-body p, .post-content p, .entry-content p')]
+      .map(p=>p.textContent.trim()).filter(t=>t.length>60&&!/ADVERTISEMENT|Baca juga|Lihat juga/i.test(t));
+    if(ps.length<2)ps=[...doc.querySelectorAll('p')]
+      .map(p=>p.textContent.trim()).filter(t=>t.length>80&&!/ADVERTISEMENT|Copyright|Hak Cipta/i.test(t));
     ps=[...new Set(ps)];
     if(ps.length>1){
       document.getElementById('isiBerita').innerHTML=ps.map(t=>'<p>'+t+'</p>').join('');
