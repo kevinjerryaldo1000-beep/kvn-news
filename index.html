@@ -18,14 +18,14 @@ padding:8px 14px;border-radius:999px;cursor:pointer;font-size:14px}nav button.ak
 .kartu a{color:#ff5a4e;text-decoration:none;font-weight:700;font-size:14px}
 .waktu{opacity:.55;font-size:12px;margin-bottom:6px}
 .ad{margin:18px 0;text-align:center;overflow:hidden}
-#status{text-align:center;opacity:.7;padding:30px}
+#stat{text-align:center;opacity:.7;padding:30px}
 footer{text-align:center;padding:26px;opacity:.55;font-size:13px;border-top:1px solid #22222e}
 </style></head><body>
 <header><div class="hwrap"><div class="logo">KVN <span>News</span></div>
 <nav id="menu"></nav></div></header>
 <div class="wrap">
 <div class="ad" id="iklan-atas"></div>
-<div id="status">Memuat berita terbaru...</div>
+<div id="stat">Memuat berita terbaru...</div>
 <div class="grid" id="grid"></div>
 <div class="ad" id="iklan-bawah"></div>
 </div>
@@ -57,12 +57,12 @@ Object.keys(KATEGORI).forEach((k,i)=>{
 
 function bersih(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.trim()}
 async function muat(rss){
-  status.textContent='Memuat berita terbaru...';grid.innerHTML='';
+  document.getElementById("stat").textContent='Memuat berita terbaru...';grid.innerHTML='';
   try{
     const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
     const j=await r.json();
     if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
-    status.textContent='';
+    document.getElementById("stat").textContent='';
     grid.innerHTML=j.items.map(it=>{
       const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||'';
       const tgl=new Date(it.pubDate).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -71,7 +71,7 @@ async function muat(rss){
         +'<p>'+bersih(it.description).slice(0,140)+'...</p>'
         +'<a href="'+it.link+'" target="_blank" rel="noopener">Baca Selengkapnya →</a></div></article>';
     }).join('');
-  }catch(e){status.textContent='Berita gagal dimuat, coba refresh sebentar lagi.'}
+  }catch(e){document.getElementById("stat").textContent='Berita gagal dimuat, coba refresh sebentar lagi.'}
 }
 muat(KATEGORI['Terkini']);
 </script></body></html>
