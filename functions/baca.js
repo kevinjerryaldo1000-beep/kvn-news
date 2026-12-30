@@ -4,8 +4,8 @@ export async function onRequest(context) {
     return new Response('url tidak valid', { status: 400 });
   }
   const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-  const html = await r.text();
-  return new Response(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
+  const body = await r.text();
+  return new Response(body, {
+    headers: { 'Content-Type': r.headers.get('Content-Type') || 'text/html; charset=utf-8' }
   });
 }
