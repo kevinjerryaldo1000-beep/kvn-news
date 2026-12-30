@@ -59,9 +59,23 @@ function bersih(html){const d=document.createElement('div');d.innerHTML=html||''
 async function muat(rss){
   document.getElementById("stat").textContent='Memuat berita terbaru...';grid.innerHTML='';
   try{
-    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
-    const j=await r.json();
-    if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
+    let j;
+    try{
+      const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
+      j=await r.json();
+      if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
+    }catch(e){
+      const r=await fetch('/baca?url='+encodeURIComponent(rss));
+      const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+      j={items:[...xml.querySelectorAll('item')].map(it=>({
+        title:it.querySelector('title')?.textContent||'',
+        link:it.querySelector('link')?.textContent||'',
+        pubDate:it.querySelector('pubDate')?.textContent||'',
+        description:it.querySelector('description')?.textContent||'',
+        thumbnail:it.querySelector('enclosure')?.getAttribute('url')||''
+      }))};
+      if(!j.items.length)throw new Error('kosong');
+    }
     document.getElementById("stat").textContent='';
     window._items=j.items;
     grid.innerHTML=j.items.map((it,idx)=>{
