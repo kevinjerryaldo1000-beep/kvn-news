@@ -98,8 +98,8 @@ async function baca(idx){
       [...sc.attributes].forEach(a=>n.setAttribute(a.name,a.value));n.textContent=sc.textContent;sc.replaceWith(n)});}
   window.scrollTo(0,0);
   try{
-    const r=await fetch('https://proxy.corsfix.com/?'+it.link);
-    const html=await r.text();
+    const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(it.link));
+    const html=(await r.json()).contents;
     const doc=new DOMParser().parseFromString(html,'text/html');
     let ps=[...doc.querySelectorAll('article p, .detail-text p, .detail p, main p')]
       .map(p=>p.textContent.trim()).filter(t=>t.length>60);
