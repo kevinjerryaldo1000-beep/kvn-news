@@ -29,7 +29,7 @@ footer{text-align:center;padding:26px;opacity:.55;font-size:13px;border-top:1px 
 <div id="baca" style="display:none"></div><div class="grid" id="grid"></div>
 <div class="ad" id="iklan-bawah"></div>
 </div>
-<footer>KVN News menampilkan ringkasan berita dari sumbernya. Klik "Baca Selengkapnya" untuk membaca di situs asal.</footer>
+<footer>KVN News - Berita Terkini Hari Ini</footer>
 <script src="iklan.js"></script>
 <script>
 for(const [id,kode] of [['iklan-atas',IKLAN.atas],['iklan-bawah',IKLAN.bawah]]){
@@ -86,7 +86,7 @@ async function baca(idx){
     +(img?'<img src="'+img+'" style="width:100%;border-radius:16px">':'')
     +'<div id="isiBerita" style="line-height:1.8;font-size:17px"><p>'+bersih(it.description)+'</p><p style="opacity:.6">Memuat isi lengkap...</p></div>'
     +'<div class="ad" id="iklan-baca"></div>'
-    +'<p style="opacity:.6;font-size:13px">Sumber: CNN Indonesia. <a href="'+it.link+'" target="_blank" rel="noopener" style="color:#ff5a4e">Baca versi lengkap di sumber</a></p>'
+    +'<p style="opacity:.6;font-size:13px">KVN News</p>'
     +'<h3>Berita Lainnya</h3><div class="grid">'
     +lain.map(x=>{const i2=window._items.indexOf(x);
       return '<article class="kartu"><div class="isi"><h3>'+x.title+'</h3>'
