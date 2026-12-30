@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KVN News - Berita Terkini Hari Ini</title>
+<meta name="description" content="Berita terkini hari ini: nasional, ekonomi, olahraga, teknologi dan hiburan. Update otomatis setiap saat.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0e0e12;color:#f2f2f5}
+header{position:sticky;top:0;background:#14141bcc;backdrop-filter:blur(8px);border-bottom:1px solid #262633;z-index:9}
+.hwrap{max-width:1000px;margin:auto;padding:14px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:900}.logo span{color:#e62117}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button{background:#1e1e28;color:#ddd;border:1px solid #33334a;
+padding:8px 14px;border-radius:999px;cursor:pointer;font-size:14px}nav button.aktif{background:#e62117;color:#fff;border-color:#e62117}
+.wrap{max-width:1000px;margin:auto;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.kartu{background:#17171f;border:1px solid #262633;border-radius:16px;overflow:hidden}
+.kartu img{width:100%;height:170px;object-fit:cover;display:block;background:#222}
+.kartu .isi{padding:14px}.kartu h3{margin:0 0 8px;font-size:17px;line-height:1.4}
+.kartu p{opacity:.72;font-size:14px;line-height:1.55;margin:0 0 10px}
+.kartu a{color:#ff5a4e;text-decoration:none;font-weight:700;font-size:14px}
+.waktu{opacity:.55;font-size:12px;margin-bottom:6px}
+.ad{margin:18px 0;text-align:center;overflow:hidden}
+#status{text-align:center;opacity:.7;padding:30px}
+footer{text-align:center;padding:26px;opacity:.55;font-size:13px;border-top:1px solid #22222e}
+</style></head><body>
+<header><div class="hwrap"><div class="logo">KVN <span>News</span></div>
+<nav id="menu"></nav></div></header>
+<div class="wrap">
+<div class="ad" id="iklan-atas"></div>
+<div id="status">Memuat berita terbaru...</div>
+<div class="grid" id="grid"></div>
+<div class="ad" id="iklan-bawah"></div>
+</div>
+<footer>KVN News menampilkan ringkasan berita dari sumbernya. Klik "Baca Selengkapnya" untuk membaca di situs asal.</footer>
+<script src="iklan.js"></script>
+<script>
+for(const [id,kode] of [['iklan-atas',IKLAN.atas],['iklan-bawah',IKLAN.bawah]]){
+  if(kode&&kode.trim()){const el=document.getElementById(id);el.innerHTML=kode;
+    el.querySelectorAll('script').forEach(s=>{const n=document.createElement('script');
+      [...s.attributes].forEach(a=>n.setAttribute(a.name,a.value));n.textContent=s.textContent;s.replaceWith(n)});}}
+if(IKLAN.popunder&&IKLAN.popunder.trim()){const d=document.createElement('div');d.innerHTML=IKLAN.popunder;
+  d.querySelectorAll('script').forEach(s=>{const n=document.createElement('script');
+    [...s.attributes].forEach(a=>n.setAttribute(a.name,a.value));n.textContent=s.textContent;document.body.appendChild(n)});}
+
+const KATEGORI={
+ 'Terkini':'https://www.cnnindonesia.com/rss',
+ 'Nasional':'https://www.cnnindonesia.com/nasional/rss',
+ 'Ekonomi':'https://www.cnnindonesia.com/ekonomi/rss',
+ 'Olahraga':'https://www.cnnindonesia.com/olahraga/rss',
+ 'Teknologi':'https://www.cnnindonesia.com/teknologi/rss',
+ 'Hiburan':'https://www.cnnindonesia.com/hiburan/rss',
+ 'Internasional':'https://www.cnnindonesia.com/internasional/rss'};
+const menu=document.getElementById('menu');
+Object.keys(KATEGORI).forEach((k,i)=>{
+  const b=document.createElement('button');b.textContent=k;if(i===0)b.className='aktif';
+  b.onclick=()=>{menu.querySelectorAll('button').forEach(x=>x.classList.remove('aktif'));
+    b.classList.add('aktif');muat(KATEGORI[k])};
+  menu.appendChild(b);});
+
+function bersih(html){const d=document.createElement('div');d.innerHTML=html||'';return d.textContent.trim()}
+async function muat(rss){
+  status.textContent='Memuat berita terbaru...';grid.innerHTML='';
+  try{
+    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
+    const j=await r.json();
+    if(j.status!=='ok'||!j.items.length)throw new Error('kosong');
+    status.textContent='';
+    grid.innerHTML=j.items.map(it=>{
+      const img=it.thumbnail||(it.enclosure&&it.enclosure.link)||'';
+      const tgl=new Date(it.pubDate).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      return '<article class="kartu">'+(img?'<img src="'+img+'" loading="lazy" onerror="this.remove()">':'')
+        +'<div class="isi"><div class="waktu">'+tgl+' WIB</div><h3>'+it.title+'</h3>'
+        +'<p>'+bersih(it.description).slice(0,140)+'...</p>'
+        +'<a href="'+it.link+'" target="_blank" rel="noopener">Baca Selengkapnya →</a></div></article>';
+    }).join('');
+  }catch(e){status.textContent='Berita gagal dimuat, coba refresh sebentar lagi.'}
+}
+muat(KATEGORI['Terkini']);
+</script></body></html>
